@@ -1,0 +1,20 @@
+{
+  "name": "superpowers-test",
+  "version": "1.0.0",
+  "description": "[Superpowers](https://github.com/obra/superpowers) を試すためのプロジェクトです。",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "playwright test",
+    "test:e2e": "playwright test"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@playwright/test": "^1.58.2",
+    "serve": "^14.2.6"
+  }
+}

@@ -10,7 +10,10 @@ function loadTasks() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
     const tasks = JSON.parse(raw);
-    return tasks.map(normalizeTask);
+    if (!Array.isArray(tasks)) return [];
+    return tasks
+      .filter(t => t != null && typeof t === 'object')
+      .map(normalizeTask);
   } catch {
     return [];
   }
@@ -104,7 +107,7 @@ function renderTasks() {
       <input type="checkbox" class="task-check" ${task.done ? 'checked' : ''}>
       <span class="priority-badge priority-${task.priority}">${priorityLabel(task.priority)}</span>
       <span class="task-text">${escapeHtml(task.text)}</span>
-      <input type="text" class="task-edit-input" value="${escapeHtml(task.text)}" data-id="${task.id}">
+      <input type="text" class="task-edit-input" value="${escapeHtml(task.text)}">
       ${task.dueDate ? `<span class="task-due ${isOverdue ? 'overdue' : ''}">${formatDisplayDate(task.dueDate)}</span>` : ''}
       <button type="button" class="delete-btn">削除</button>
     `;
@@ -129,7 +132,7 @@ function renderTasks() {
   });
 
   if (editingTaskId) {
-    const input = document.querySelector(`.task-edit-input[data-id="${editingTaskId}"]`);
+    const input = document.querySelector('.task-item.editing .task-edit-input');
     if (input) {
       input.focus();
       input.select();
@@ -194,6 +197,99 @@ function deleteTask(id) {
   renderTasks();
 }
 
+function exportTasks() {
+  const tasks = loadTasks();
+  const json = JSON.stringify(tasks, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const today = new Date();
+  const yyyy = today.getFullYear();
+  const mm = String(today.getMonth() + 1).padStart(2, '0');
+  const dd = String(today.getDate()).padStart(2, '0');
+  a.download = `todo-backup-${yyyy}${mm}${dd}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function parseAndValidateImportJson(raw) {
+  let data;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return { ok: false, error: 'JSON形式が不正です。' };
+  }
+  if (!Array.isArray(data)) {
+    return { ok: false, error: 'データ形式が不正です（配列である必要があります）。' };
+  }
+  const valid = [];
+  for (let i = 0; i < data.length; i++) {
+    const item = data[i];
+    if (!item || typeof item !== 'object') continue;
+    if (typeof item.text !== 'string' || !item.text.trim()) continue;
+    const normalized = normalizeTask(item);
+    if (!normalized.id) {
+      normalized.id = crypto.randomUUID ? crypto.randomUUID() : `task-${Date.now()}-${i}`;
+    }
+    valid.push(normalized);
+  }
+  if (valid.length === 0) {
+    return { ok: false, error: '有効なタスクがありません。' };
+  }
+  return { ok: true, tasks: valid };
+}
+
+function importTasks() {
+  const fileInput = document.getElementById('import-file');
+  fileInput.value = '';
+  fileInput.click();
+}
+
+function handleImportFileSelect(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const result = parseAndValidateImportJson(reader.result);
+    if (!result.ok) {
+      alert(result.error);
+      return;
+    }
+    const imported = result.tasks;
+    const existing = loadTasks();
+    const mergeCount = imported.filter(t => existing.some(e => e.id === t.id)).length;
+    const doMerge = confirm(
+      `インポート: ${imported.length} 件 / 既存: ${existing.length} 件\n\n` +
+      `OK → マージ（既存に追加、ID重複 ${mergeCount} 件はインポート側で上書き）\n` +
+      `キャンセル → 上書きの確認へ`
+    );
+    const doOverwrite = !doMerge && confirm(
+      `既存の ${existing.length} 件を削除し、${imported.length} 件で置き換えます。よろしいですか？\n\nキャンセルでインポートを中止します。`
+    );
+    if (!doMerge && !doOverwrite) return;
+    const isOverwrite = doOverwrite;
+    let final;
+    if (isOverwrite) {
+      final = imported;
+    } else {
+      const byId = new Map(existing.map(t => [t.id, t]));
+      for (const t of imported) {
+        byId.set(t.id, t);
+      }
+      final = Array.from(byId.values());
+    }
+    if (saveTasks(final)) {
+      renderTasks();
+      alert(`インポート完了: ${final.length} 件`);
+    }
+  };
+  reader.onerror = () => {
+    alert('ファイルの読み込みに失敗しました。');
+  };
+  reader.readAsText(file, 'UTF-8');
+}
+
 document.getElementById('add-btn').addEventListener('click', () => {
   const input = document.getElementById('task-input');
   const dueInput = document.getElementById('task-due');
@@ -225,6 +321,10 @@ document.querySelectorAll('.filter-btn').forEach(btn => {
     renderTasks();
   });
 });
+
+document.getElementById('export-btn').addEventListener('click', exportTasks);
+document.getElementById('import-btn').addEventListener('click', importTasks);
+document.getElementById('import-file').addEventListener('change', handleImportFileSelect);
 
 document.addEventListener('DOMContentLoaded', () => {
   renderTasks();

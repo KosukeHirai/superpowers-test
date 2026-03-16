@@ -86,6 +86,22 @@ header h1 {
   background: #0b5ed7;
 }
 
+#export-btn,
+#import-btn {
+  padding: 0.5rem 0.75rem;
+  background: #6c757d;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.875rem;
+}
+
+#export-btn:hover,
+#import-btn:hover {
+  background: #5c636a;
+}
+
 #task-list {
   list-style: none;
   margin: 0;
