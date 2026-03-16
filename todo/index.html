@@ -13,7 +13,18 @@
     </header>
     <div class="input-area">
       <input type="text" id="task-input" placeholder="タスクを入力..." maxlength="200">
+      <input type="date" id="task-due" title="期限">
+      <select id="task-priority" title="優先度">
+        <option value="high">高</option>
+        <option value="medium" selected>中</option>
+        <option value="low">低</option>
+      </select>
       <button type="button" id="add-btn">追加</button>
+    </div>
+    <div class="filter-area">
+      <button type="button" class="filter-btn active" data-filter="all">すべて</button>
+      <button type="button" class="filter-btn" data-filter="active">未完了</button>
+      <button type="button" class="filter-btn" data-filter="completed">完了</button>
     </div>
     <ul id="task-list"></ul>
     <p id="empty-message" class="empty-message">タスクを追加してください</p>

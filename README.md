@@ -48,6 +48,8 @@
 
 `todo/index.html` をブラウザで開いて使用。localStorage でデータを永続化。
 
+**機能:** タスク追加・完了・削除、フィルタ（すべて/未完了/完了）、タスク編集、期限日、優先度（高/中/低）
+
 ## 参考
 
 - [Superpowers GitHub](https://github.com/obra/superpowers)
