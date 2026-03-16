@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ToDo</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>ToDo</h1>
+    </header>
+    <div class="input-area">
+      <input type="text" id="task-input" placeholder="タスクを入力..." maxlength="200">
+      <button type="button" id="add-btn">追加</button>
+    </div>
+    <ul id="task-list"></ul>
+    <p id="empty-message" class="empty-message">タスクを追加してください</p>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
