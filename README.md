@@ -50,6 +50,10 @@
 
 **機能:** タスク追加・完了・削除、フィルタ（すべて/未完了/完了）、タスク編集、期限日、優先度（高/中/低）
 
+## Beard Guard
+
+`beard-guard/index.html` をブラウザで開いて使用。カメラで手が顔に近いことを検知し、アラームで警告。MediaPipe 使用。**HTTPS または localhost** で動作（`python -m http.server` 等で配信）。
+
 ## 参考
 
 - [Superpowers GitHub](https://github.com/obra/superpowers)

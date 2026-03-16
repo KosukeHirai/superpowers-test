@@ -1,0 +1,76 @@
+* { box-sizing: border-box; }
+
+body {
+  font-family: system-ui, sans-serif;
+  max-width: 640px;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+.container {
+  background: #f8f9fa;
+  border-radius: 8px;
+  padding: 1.5rem;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+
+h1 { margin: 0 0 1rem; font-size: 1.5rem; }
+
+.status {
+  margin: 0 0 1rem;
+  padding: 0.5rem;
+  background: #e9ecef;
+  border-radius: 4px;
+  font-size: 0.9rem;
+}
+
+.status.alarm { background: #f8d7da; color: #842029; }
+.status.detecting { background: #fff3cd; color: #664d03; }
+
+.video-container {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4/3;
+  background: #000;
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 1rem;
+}
+
+#video, #canvas {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+}
+
+#canvas { pointer-events: none; }
+
+.controls {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.controls button {
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 1rem;
+}
+
+#start-btn {
+  background: #0d6efd;
+  color: white;
+}
+
+#start-btn:hover:not(:disabled) { background: #0b5ed7; }
+
+#stop-btn {
+  background: #6c757d;
+  color: white;
+}
+
+#stop-btn:hover:not(:disabled) { background: #5a6268; }
+
+button:disabled { opacity: 0.5; cursor: not-allowed; }

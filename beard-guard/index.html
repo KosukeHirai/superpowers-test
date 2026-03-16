@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Beard Guard</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <h1>Beard Guard</h1>
+    <p class="status" id="status">準備中</p>
+    <div class="video-container">
+      <video id="video" autoplay playsinline></video>
+      <canvas id="canvas"></canvas>
+    </div>
+    <div class="controls">
+      <button type="button" id="start-btn">開始</button>
+      <button type="button" id="stop-btn" disabled>停止</button>
+    </div>
+  </div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
