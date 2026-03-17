@@ -1,8 +1,8 @@
-# 一人社長向け情報管理環境 実装プラン
+# 創業期向け情報管理環境 実装プラン
 
 > **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
 
-**Goal:** 一人社長が Notion / Obsidian / Git のハイブリッド構成で情報を管理できる環境を段階的に構築する。
+**Goal:** Notion / Obsidian / Git のハイブリッド構成で情報を管理できる環境を段階的に構築する。
 
 **Architecture:** Phase 1 で Git を整理し、Phase 2 で Notion、Phase 3 で Obsidian をセットアップ。Phase 4 で Notion エクスポート・経営ダッシュボード等を補強し、Phase 5 で運用ルールを固定する。
 
@@ -14,7 +14,7 @@
 
 ## 前提
 
-- 一人社長（予定）が対象
+- 創業期の事業運営が対象
 - Windows Laptop と Mac Mini（自宅）の両方で利用
 - 設計書の承認済み、CEO レビュー反映済み
 
@@ -89,7 +89,7 @@ echo "# Notion エクスポートの格納先" > docs/backups/notion/README.md
 **Step 1: Notion アカウントでワークスペースを作成**
 
 - https://notion.so でログイン
-- 新規ワークスペースを作成（例: 「一人社長 情報管理」）
+- 新規ワークスペースを作成（例: 「情報管理」）
 
 **Step 2: トップページの構成を決める**
 
