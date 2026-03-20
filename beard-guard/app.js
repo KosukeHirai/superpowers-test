@@ -178,12 +178,25 @@ stopBtn.addEventListener('click', () => {
   statusEl.className = 'status';
 });
 
-cameraSelect.addEventListener('change', () => {
+cameraSelect.addEventListener('change', async () => {
   const id = cameraSelect.value;
   if (id) {
     localStorage.setItem(CAMERA_ID_KEY, id);
   } else {
     localStorage.removeItem(CAMERA_ID_KEY);
+  }
+
+  if (stream) {
+    stream.getTracks().forEach((t) => t.stop());
+    stream = null;
+    try {
+      statusEl.textContent = 'カメラ切替中...';
+      await initCamera();
+      statusEl.textContent = '監視中';
+      statusEl.className = 'status';
+    } catch (e) {
+      statusEl.textContent = 'エラー: ' + e.message;
+    }
   }
 });
 
