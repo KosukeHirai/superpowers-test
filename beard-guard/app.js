@@ -4,6 +4,8 @@ const ctx = canvas.getContext('2d');
 const statusEl = document.getElementById('status');
 const startBtn = document.getElementById('start-btn');
 const stopBtn = document.getElementById('stop-btn');
+const cameraSelect = document.getElementById('camera-select');
+const CAMERA_ID_KEY = 'beard-guard-camera-id';
 
 const DETECTION_THRESHOLD = 0.25;
 const CONSECUTIVE_FRAMES = 8;
@@ -15,6 +17,34 @@ let handLandmarker = null;
 let animationId = null;
 let consecutiveCount = 0;
 let alarmInterval = null;
+
+async function loadCameraList() {
+  const devices = await navigator.mediaDevices.enumerateDevices();
+  const videoInputs = devices.filter((d) => d.kind === 'videoinput');
+  cameraSelect.innerHTML = '';
+  cameraSelect.disabled = false;
+
+  if (videoInputs.length === 0) {
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.textContent = 'カメラがありません';
+    cameraSelect.appendChild(opt);
+    return;
+  }
+
+  const savedId = localStorage.getItem(CAMERA_ID_KEY);
+  let selectedIndex = 0;
+
+  videoInputs.forEach((d, i) => {
+    const opt = document.createElement('option');
+    opt.value = d.deviceId;
+    opt.textContent = d.label || `カメラ ${i + 1}`;
+    cameraSelect.appendChild(opt);
+    if (d.deviceId === savedId) selectedIndex = i;
+  });
+
+  cameraSelect.selectedIndex = selectedIndex;
+}
 
 async function initCamera() {
   stream = await navigator.mediaDevices.getUserMedia({
@@ -142,3 +172,5 @@ stopBtn.addEventListener('click', () => {
   statusEl.textContent = '停止';
   statusEl.className = 'status';
 });
+
+loadCameraList();
