@@ -9,7 +9,8 @@
   "scripts": {
     "test": "playwright test",
     "test:e2e": "playwright test",
-    "serve:beard-guard": "serve beard-guard -p 3000"
+    "serve:beard-guard": "serve beard-guard -p 3000",
+    "start:beard-guard": "npm start --prefix beard-guard-desktop"
   },
   "keywords": [],
   "author": "",

@@ -4,12 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Beard Guard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <div class="container">
     <h1>Beard Guard</h1>
     <p class="status" id="status">準備中</p>
+    <p class="today-count" id="today-count">今日の検知: 0回</p>
     <div class="camera-select-section">
       <label for="camera-select">カメラ</label>
       <select id="camera-select" disabled>
@@ -23,6 +27,30 @@
     <div class="controls">
       <button type="button" id="start-btn">開始</button>
       <button type="button" id="stop-btn" disabled>停止</button>
+      <button type="button" id="test-sound-btn">テスト音</button>
+    </div>
+    <div class="sensitivity-section">
+      <label for="sensitivity-slider">感度</label>
+      <input type="range" id="sensitivity-slider" min="0.01" max="0.20" step="0.01" value="0.08">
+      <span id="sensitivity-value">0.08</span>
+    </div>
+    <div class="mesh-toggle-section">
+      <label>
+        <input type="checkbox" id="mesh-toggle" checked>
+        メッシュトラッカー表示
+      </label>
+    </div>
+    <div class="history-section" id="history-section">
+      <button type="button" class="history-header" id="history-header" aria-expanded="false">
+        <span class="history-title">日付別の検知回数</span>
+        <span class="history-chevron" aria-hidden="true">›</span>
+      </button>
+      <div class="history-body" id="history-body">
+        <div class="chart-container">
+          <canvas id="chart-canvas"></canvas>
+        </div>
+        <p class="history-empty" id="history-empty">まだ記録がありません</p>
+      </div>
     </div>
   </div>
   <script type="module" src="app.js"></script>
