@@ -4,6 +4,8 @@ const ctx = canvas.getContext('2d');
 const statusEl = document.getElementById('status');
 const startBtn = document.getElementById('start-btn');
 const stopBtn = document.getElementById('stop-btn');
+const cameraSelect = document.getElementById('camera-select');
+const CAMERA_ID_KEY = 'beard-guard-camera-id';
 
 const DETECTION_THRESHOLD = 0.25;
 const CONSECUTIVE_FRAMES = 8;
@@ -16,10 +18,43 @@ let animationId = null;
 let consecutiveCount = 0;
 let alarmInterval = null;
 
-async function initCamera() {
-  stream = await navigator.mediaDevices.getUserMedia({
-    video: { facingMode: 'user', width: 640, height: 480 },
+async function loadCameraList() {
+  const devices = await navigator.mediaDevices.enumerateDevices();
+  const videoInputs = devices.filter((d) => d.kind === 'videoinput');
+  cameraSelect.innerHTML = '';
+  cameraSelect.disabled = false;
+
+  if (videoInputs.length === 0) {
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.textContent = 'カメラがありません';
+    cameraSelect.appendChild(opt);
+    return;
+  }
+
+  const savedId = localStorage.getItem(CAMERA_ID_KEY);
+  let selectedIndex = 0;
+  const savedIndex = videoInputs.findIndex((d) => d.deviceId === savedId);
+  if (savedIndex >= 0) selectedIndex = savedIndex;
+
+  videoInputs.forEach((d, i) => {
+    const opt = document.createElement('option');
+    opt.value = d.deviceId;
+    opt.textContent = d.label || `カメラ ${i + 1}`;
+    cameraSelect.appendChild(opt);
   });
+
+  cameraSelect.selectedIndex = selectedIndex;
+}
+
+async function initCamera() {
+  const deviceId = cameraSelect.value;
+  const constraints = {
+    video: deviceId
+      ? { deviceId: { exact: deviceId }, width: 640, height: 480 }
+      : { facingMode: 'user', width: 640, height: 480 },
+  };
+  stream = await navigator.mediaDevices.getUserMedia(constraints);
   video.srcObject = stream;
   await new Promise((resolve) => {
     video.onloadedmetadata = () => {
@@ -137,8 +172,35 @@ stopBtn.addEventListener('click', () => {
     animationId = null;
   }
   stopAlarm();
+  video.srcObject = null;
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
   startBtn.disabled = false;
   stopBtn.disabled = true;
   statusEl.textContent = '停止';
   statusEl.className = 'status';
 });
+
+cameraSelect.addEventListener('change', async () => {
+  const id = cameraSelect.value;
+  if (id) {
+    localStorage.setItem(CAMERA_ID_KEY, id);
+  } else {
+    localStorage.removeItem(CAMERA_ID_KEY);
+  }
+
+  if (stream) {
+    stream.getTracks().forEach((t) => t.stop());
+    stream = null;
+    try {
+      statusEl.textContent = 'カメラ切替中...';
+      await initCamera();
+      statusEl.textContent = '監視中';
+      statusEl.className = 'status';
+    } catch (e) {
+      statusEl.textContent = 'エラー: ' + e.message;
+    }
+  }
+});
+
+loadCameraList();

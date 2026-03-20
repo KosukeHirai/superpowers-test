@@ -27,6 +27,32 @@ h1 { margin: 0 0 1rem; font-size: 1.5rem; }
 .status.alarm { background: #f8d7da; color: #842029; }
 .status.detecting { background: #fff3cd; color: #664d03; }
 
+.camera-select-section {
+  margin: 0 0 1rem;
+}
+
+.camera-select-section label {
+  display: block;
+  font-size: 0.9rem;
+  color: #6c757d;
+  margin-bottom: 0.25rem;
+}
+
+#camera-select {
+  width: 100%;
+  max-width: 320px;
+  padding: 0.5rem;
+  font-size: 0.9rem;
+  border: 1px solid #ced4da;
+  border-radius: 4px;
+  background: #fff;
+}
+
+#camera-select:disabled {
+  background: #e9ecef;
+  cursor: not-allowed;
+}
+
 .video-container {
   position: relative;
   width: 100%;
