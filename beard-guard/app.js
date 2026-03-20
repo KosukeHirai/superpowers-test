@@ -172,6 +172,9 @@ stopBtn.addEventListener('click', () => {
     animationId = null;
   }
   stopAlarm();
+  video.srcObject = null;
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
   startBtn.disabled = false;
   stopBtn.disabled = true;
   statusEl.textContent = '停止';
