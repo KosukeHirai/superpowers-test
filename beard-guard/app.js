@@ -34,22 +34,27 @@ async function loadCameraList() {
 
   const savedId = localStorage.getItem(CAMERA_ID_KEY);
   let selectedIndex = 0;
+  const savedIndex = videoInputs.findIndex((d) => d.deviceId === savedId);
+  if (savedIndex >= 0) selectedIndex = savedIndex;
 
   videoInputs.forEach((d, i) => {
     const opt = document.createElement('option');
     opt.value = d.deviceId;
     opt.textContent = d.label || `カメラ ${i + 1}`;
     cameraSelect.appendChild(opt);
-    if (d.deviceId === savedId) selectedIndex = i;
   });
 
   cameraSelect.selectedIndex = selectedIndex;
 }
 
 async function initCamera() {
-  stream = await navigator.mediaDevices.getUserMedia({
-    video: { facingMode: 'user', width: 640, height: 480 },
-  });
+  const deviceId = cameraSelect.value;
+  const constraints = {
+    video: deviceId
+      ? { deviceId: { exact: deviceId }, width: 640, height: 480 }
+      : { facingMode: 'user', width: 640, height: 480 },
+  };
+  stream = await navigator.mediaDevices.getUserMedia(constraints);
   video.srcObject = stream;
   await new Promise((resolve) => {
     video.onloadedmetadata = () => {
@@ -171,6 +176,15 @@ stopBtn.addEventListener('click', () => {
   stopBtn.disabled = true;
   statusEl.textContent = '停止';
   statusEl.className = 'status';
+});
+
+cameraSelect.addEventListener('change', () => {
+  const id = cameraSelect.value;
+  if (id) {
+    localStorage.setItem(CAMERA_ID_KEY, id);
+  } else {
+    localStorage.removeItem(CAMERA_ID_KEY);
+  }
 });
 
 loadCameraList();
