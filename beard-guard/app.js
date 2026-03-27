@@ -10,6 +10,9 @@ const testSoundBtn = document.getElementById('test-sound-btn');
 const sensitivitySlider = document.getElementById('sensitivity-slider');
 const sensitivityValue = document.getElementById('sensitivity-value');
 const meshToggle = document.getElementById('mesh-toggle');
+// Auto-start elements
+const AUTO_START_KEY = 'beard-guard-auto-start';
+const autoStartToggle = document.getElementById('auto-start-toggle');
 const todayCountEl = document.getElementById('today-count');
 const chartCanvas = document.getElementById('chart-canvas');
 const historyEmptyEl = document.getElementById('history-empty');
@@ -23,8 +26,19 @@ const SESSION_LOG_MAX = 1000;
 const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 const FACE_ZONE = { xMin: 0.45, xMax: 0.55, yMin: 0.45, yMax: 0.6 };
 let chinDistanceThreshold = 0.08;
-let showMeshOverlay = true;
+let showMeshOverlay = false;  // メッシュ表示を完全OFF（テスト用）
 const DEBUG = true;
+const ENABLE_PERF_LOGGING = true;
+let frameCount = 0;
+let lastPerfLog = 0;
+let perfStats = {
+  handDetection: [],
+  faceDetection: [],
+  canvasDraw: [],
+  meshDraw: [],
+};
+let handExecutionCount = 0;
+let faceExecutionCount = 0;
 
 const HAND_CONNECTIONS = [
   [0, 1], [1, 2], [2, 3], [3, 4],
@@ -56,6 +70,12 @@ let animationId = null;
 let consecutiveCount = 0;
 let alarmInterval = null;
 let audioContext = null;
+let lastHandDetection = 0;
+let lastFaceDetection = 0;
+let cachedHandResults = { landmarks: [] };
+let cachedFaceLandmarks = null;
+const HAND_DETECTION_INTERVAL = 33; // ~30fps (1000ms / 30 = 33ms)
+const FACE_DETECTION_INTERVAL = 100; // ~10fps (1000ms / 10 = 100ms)
 
 async function loadCameraList() {
   const devices = await navigator.mediaDevices.enumerateDevices();
@@ -84,6 +104,18 @@ async function loadCameraList() {
   });
 
   cameraSelect.selectedIndex = selectedIndex;
+}
+
+// Initialize auto-start checkbox from localStorage
+function initializeAutoStart() {
+  if (!autoStartToggle) {
+    console.warn('Auto-start toggle element not found');
+    return;
+  }
+
+  const autoStartEnabled = localStorage.getItem(AUTO_START_KEY) === 'true';
+  autoStartToggle.checked = autoStartEnabled;
+  console.log('Auto-start initialized:', autoStartEnabled);
 }
 
 async function initCamera() {
@@ -436,15 +468,47 @@ function detectLoop() {
     return;
   }
 
-  const ts = performance.now();
-  const handResults = handLandmarker.detectForVideo(video, ts);
-  let faceLandmarks = null;
-  if (faceLandmarker) {
+  const loopStart = performance.now();
+  const ts = loopStart;
+
+  // Debug log for first few frames
+  if (ENABLE_PERF_LOGGING && frameCount < 5) {
+    console.log(`[PERF] Frame ${frameCount + 1} starting...`);
+  }
+
+  // Hand detection timing (throttled to 20fps via frame counter)
+  let handResults = cachedHandResults;
+  const handStart = performance.now();
+  if (frameCount % 3 === 0) {  // Every 3 frames = 20fps at 60fps
+    handResults = handLandmarker.detectForVideo(video, ts);
+    cachedHandResults = handResults;
+    const handTime = performance.now() - handStart;
+    if (ENABLE_PERF_LOGGING) {
+      perfStats.handDetection.push(handTime);
+      handExecutionCount++;
+    }
+  } else {
+    if (ENABLE_PERF_LOGGING) perfStats.handDetection.push(0); // Skipped frame
+  }
+
+  // Face detection timing (throttled to 5fps via frame counter)
+  let faceLandmarks = cachedFaceLandmarks;
+  const faceStart = performance.now();
+  if (faceLandmarker && frameCount % 12 === 0) {  // Every 12 frames = 5fps at 60fps
     try {
       const fr = faceLandmarker.detectForVideo(video, ts);
       faceLandmarks = fr.faceLandmarks ?? fr.landmarks ?? null;
+      cachedFaceLandmarks = faceLandmarks;
     } catch (_) {}
+    const faceTime = performance.now() - faceStart;
+    if (ENABLE_PERF_LOGGING) {
+      perfStats.faceDetection.push(faceTime);
+      faceExecutionCount++;
+    }
+  } else {
+    if (ENABLE_PERF_LOGGING) perfStats.faceDetection.push(0); // Skipped frame
   }
+
   const near = isHandNearFace(handResults.landmarks, faceLandmarks);
 
   if (near) {
@@ -469,8 +533,14 @@ function detectLoop() {
     stopAlarm();
   }
 
+  // Canvas draw timing
+  const canvasStart = performance.now();
   ctx.drawImage(video, 0, 0);
+  const canvasTime = performance.now() - canvasStart;
+  if (ENABLE_PERF_LOGGING) perfStats.canvasDraw.push(canvasTime);
 
+  // Mesh draw timing
+  const meshStart = performance.now();
   if (showMeshOverlay) {
     if (faceLandmarks?.length) {
       drawLandmarkMesh(faceLandmarks, FACE_CONTOURS, true);
@@ -481,12 +551,46 @@ function detectLoop() {
       }
     }
   }
+  const meshTime = performance.now() - meshStart;
+  if (ENABLE_PERF_LOGGING) perfStats.meshDraw.push(meshTime);
+
+  // Log performance stats every 60 frames (~1 second at 60fps)
+  frameCount++;
+  if (ENABLE_PERF_LOGGING && (frameCount === 60 || frameCount === 120)) {
+    // First log after 60 frames
+    const avg = (arr) => arr.length ? (arr.reduce((a,b) => a+b, 0) / arr.length).toFixed(2) : '0';
+    const max = (arr) => arr.length ? Math.max(...arr).toFixed(2) : '0';
+    const nonZeroAvg = (arr) => {
+      const nonZero = arr.filter(x => x > 0);
+      return nonZero.length ? (nonZero.reduce((a,b) => a+b, 0) / nonZero.length).toFixed(2) : '0';
+    };
+    console.log(`[PERF] Frame ${frameCount}:`);
+    console.log(`  Hand detection: executed=${handExecutionCount}/60, avg=${nonZeroAvg(perfStats.handDetection)}ms (when executed), max=${max(perfStats.handDetection)}ms`);
+    console.log(`  Face detection: executed=${faceExecutionCount}/60, avg=${nonZeroAvg(perfStats.faceDetection)}ms (when executed), max=${max(perfStats.faceDetection)}ms`);
+    console.log(`  Canvas draw:    avg=${avg(perfStats.canvasDraw)}ms, max=${max(perfStats.canvasDraw)}ms`);
+    console.log(`  Mesh draw:      avg=${avg(perfStats.meshDraw)}ms, max=${max(perfStats.meshDraw)}ms`);
+    console.log(`  Overall avg per frame: ${(parseFloat(avg(perfStats.handDetection)) + parseFloat(avg(perfStats.faceDetection)) + parseFloat(avg(perfStats.canvasDraw)) + parseFloat(avg(perfStats.meshDraw))).toFixed(2)}ms`);
+    // Reset counters for next measurement
+    handExecutionCount = 0;
+    faceExecutionCount = 0;
+    perfStats = { handDetection: [], faceDetection: [], canvasDraw: [], meshDraw: [] };
+  }
 
   animationId = requestAnimationFrame(detectLoop);
 }
 
 startBtn.addEventListener('click', async () => {
   try {
+    console.log('[PERF] Starting BeardGuard with performance monitoring enabled');
+    console.log('[PERF] Resolution: 640x480, Hand detection: ~20fps, Face detection: ~5fps');
+    frameCount = 0;
+    handExecutionCount = 0;
+    faceExecutionCount = 0;
+    lastHandDetection = 0;
+    lastFaceDetection = 0;
+    cachedHandResults = { landmarks: [] };
+    cachedFaceLandmarks = null;
+    perfStats = { handDetection: [], faceDetection: [], canvasDraw: [], meshDraw: [] };
     audioContext = new (window.AudioContext || window.webkitAudioContext)();
     if (audioContext.state === 'suspended') {
       await audioContext.resume();
@@ -499,6 +603,7 @@ startBtn.addEventListener('click', async () => {
     statusEl.textContent = '監視中';
     statusEl.className = 'status';
     stopBtn.disabled = false;
+    console.log('[PERF] Detection loop starting now...');
     detectLoop();
   } catch (e) {
     statusEl.textContent = 'エラー: ' + e.message;
@@ -610,3 +715,40 @@ cameraSelect.addEventListener('change', async () => {
 });
 
 loadCameraList();
+initializeAutoStart();
+
+// Handle auto-start toggle changes
+if (autoStartToggle) {
+  autoStartToggle.addEventListener('change', () => {
+    const enabled = autoStartToggle.checked;
+    localStorage.setItem(AUTO_START_KEY, String(enabled));
+    console.log('Auto-start preference saved:', enabled);
+
+    // Send to main process via IPC
+    if (window.electron && window.electron.ipcRenderer) {
+      window.electron.ipcRenderer.send('set-auto-start', enabled);
+    } else {
+      console.error('Electron IPC not available');
+      alert('自動起動の設定に失敗しました: IPC通信が利用できません');
+      // Revert checkbox
+      autoStartToggle.checked = !enabled;
+      localStorage.setItem(AUTO_START_KEY, String(!enabled));
+    }
+  });
+}
+
+// Listen for auto-start result from main process
+if (window.electron && window.electron.ipcRenderer) {
+  window.electron.ipcRenderer.on('set-auto-start-result', (result) => {
+    if (!result.success) {
+      console.error('Auto-start setting failed:', result.error);
+      alert('自動起動の設定に失敗しました: ' + result.error);
+      // Revert checkbox to previous state
+      const currentState = autoStartToggle.checked;
+      autoStartToggle.checked = !currentState;
+      localStorage.setItem(AUTO_START_KEY, String(!currentState));
+    } else {
+      console.log('Auto-start setting successful');
+    }
+  });
+}
