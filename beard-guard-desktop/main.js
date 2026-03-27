@@ -24,6 +24,7 @@ if (!fs.existsSync(INDEX_PATH)) {
         nodeIntegration: false,
         webSecurity: true,
         backgroundThrottling: false,
+        preload: path.join(__dirname, 'preload.js'),
       },
     });
 
