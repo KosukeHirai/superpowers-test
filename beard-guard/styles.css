@@ -255,6 +255,27 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
   cursor: pointer;
 }
 
+/* ===== Windows起動時に自動起動 ===== */
+.auto-start-section {
+  margin-top: 0.75rem;
+}
+
+.auto-start-section label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.auto-start-section input[type="checkbox"] {
+  width: 1rem;
+  height: 1rem;
+  accent-color: #0d6efd;
+  cursor: pointer;
+}
+
 /* ===== 日付別の検知回数 ===== */
 .history-section {
   margin-top: 1.5rem;
