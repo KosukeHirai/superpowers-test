@@ -1,4 +1,4 @@
-const { app, BrowserWindow } = require('electron');
+const { app, BrowserWindow, ipcMain } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -39,6 +39,24 @@ if (!fs.existsSync(INDEX_PATH)) {
   }
 
   app.whenReady().then(createWindow);
+
+  // IPC handler for auto-start settings
+  ipcMain.on('set-auto-start', (event, enabled) => {
+    try {
+      app.setLoginItemSettings({
+        openAtLogin: enabled,
+        openAsHidden: false  // Normal window, not minimized
+      });
+      console.log(`Auto-start ${enabled ? 'enabled' : 'disabled'}`);
+      event.reply('set-auto-start-result', { success: true });
+    } catch (error) {
+      console.error('Failed to set auto-start:', error);
+      event.reply('set-auto-start-result', {
+        success: false,
+        error: error.message
+      });
+    }
+  });
 
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') {
